@@ -1,6 +1,10 @@
 # %%
 import os
 import re
+import io
+import time
+import pathlib
+import contextlib
 import datetime as _dt
 import glob as glob_module
 import polars as pl
@@ -18,7 +22,8 @@ folder_paths = {
     'input_ou_mail'       : f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/Rawdata/INPUT_OU_MAIL',
     'output_ou_mail'      : f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/BI_Task/CODE/Resources/ou_email.csv',
     'output_ou_details'   : f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/BI_Task/CODE/Resources/ou_details.csv',
-    'iex_intervals_output': f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/Rawdata/OUTPUT_AGENT_IEX_INTERVALS',
+    'hc_parquet': (f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/BI_Task/CODE/Resources/hc_extend_combination.parquet'),
+    'current_iex': (f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/Rawdata/CAPTURE/current_iex'),
     'hc_extend_by_month'  : f'{first_glob}/Concentrix Corporation/WFM-Expedia-HCM - Branding files/Headcount/HC Extend by Month',
 }
 
@@ -71,7 +76,8 @@ LOB_MAPPING = {
     'GEN_GEN_EN_GCS_GNL_CHT_Concentrix': 'Non-Lodging chat',
     'Lodging'                           : 'Lodging chat',
     'Lodging_Nesting'                   : 'Lodging chat',
-    'Non_Lodging'                       : 'Non-Lodging chat',
+    'LG Chat CSG'                       : 'Lodging chat',
+    'LG Chat CSG Training'              : 'Lodging chat',
 }
 
 LEAVE_LIST = ['Unscheduled', 'PTO', 'Termination', 'Offline', 'Paid Leave']
@@ -151,6 +157,190 @@ def _to_time_str(val) -> str | None:
                 continue
         return val
     return None
+
+
+# ── IEX from current_iex raw files (replaces OUTPUT_AGENT_IEX_INTERVALS) ──────
+def _mtime_to_dt(fn):
+    """File mtime → naive datetime (local VNT)."""
+    st = time.localtime(os.path.getmtime(fn))
+    return _dt.datetime(*st[:6])
+
+def load_iex_from_current_iex(iex_dir: str, hc_parquet: str) -> pl.DataFrame:
+    """
+    Load raw current_iex files và process thành format tương đương iex_intervals_output.
+    Output columns: Email Id, Date_Converted (PST date), VNT_Intervals, PST_Intervals,
+                    Scheduled Activity, Duration (= 0.5 per 30-min slot)
+    """
+    try:
+        # HC lookup: IEX_ID → Email Id (dùng parquet có IEX ID column)
+        hc_ext = (
+            pl.read_parquet(hc_parquet)
+            .select(["Date", "IEX ID", "Email Id"])
+            .with_columns([
+                pl.col("Date").cast(pl.Date, strict=False),
+                pl.col("IEX ID").cast(pl.String).str.replace_all('"', '').cast(pl.Int64, strict=False),
+            ])
+            .filter(pl.col("Date") >= pl.date(2026, 1, 1))
+        )
+
+        # Load all current_iex files
+        iex_files = []
+        for fn in pathlib.Path(iex_dir).glob('**/*.*'):
+            if fn.name.startswith('_'): continue
+            sfx = fn.suffixes
+            if not (sfx and sfx[-1].lower() in ['.xlsx', '.csv']): continue
+            exp_dt = _mtime_to_dt(fn)
+            try:
+                if sfx[-1].lower() == '.xlsx':
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        df = pl.read_excel(fn)
+                else:
+                    if os.path.getsize(fn) == 0: continue
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        df = pl.read_csv(fn, infer_schema_length=0)
+                if df.is_empty(): continue
+                df = df.with_columns([
+                    pl.lit(fn.stem).alias('sheet_name'),
+                    pl.lit(str(exp_dt)).alias('Export time')
+                ])
+                iex_files.append(df)
+            except Exception as e:
+                print(f"  ⚠️ {fn.name}: {e}")
+
+        raw = pl.concat(iex_files, how='diagonal_relaxed') if iex_files else pl.DataFrame()
+        if raw.is_empty():
+            print("⚠️ No IEX files found in current_iex"); return pl.DataFrame()
+
+        # Rename raw columns → standard names
+        rename_map = {
+            "Agent Schedules": "Agent",
+            "__UNNAMED__1":    "Date",
+            "__UNNAMED__2":    "Start_Shift",
+            "__UNNAMED__3":    "End_Shift",
+            "__UNNAMED__5":    "Scheduled Activity",
+            "__UNNAMED__6":    "Start_Action",
+            "__UNNAMED__9":    "End_Action",
+        }
+        IEX = (
+            raw.select([c for c in raw.columns if c != "__UNNAMED__4"])
+               .rename({k: v for k, v in rename_map.items() if k in raw.columns})
+               .with_columns(pl.all().cast(pl.String, strict=False))
+        )
+
+        # Extract generate date + forward-fill agent/date
+        IEX = (
+            IEX.with_columns([
+                pl.when(pl.col("Agent").str.contains("Generation Date: ", literal=True))
+                  .then(pl.col("Agent").str.extract(r"Generation Date: (.+)", 1))
+                  .otherwise(None).alias("Generate Date")
+            ])
+            .with_columns([
+                pl.col("Generate Date").fill_null(strategy="backward"),
+                pl.col("Agent").fill_null(strategy="forward"),
+            ])
+        )
+
+        IEX_edit = (
+            IEX.filter(
+                (pl.col("Start_Shift").fill_null("") != "Off") &
+                (pl.col("Date").fill_null("") != "Date") &
+                ~(pl.col("Date").is_null() & pl.col("Scheduled Activity").is_null())
+            )
+            .with_columns([
+                pl.col("Date").fill_null(strategy="forward"),
+                pl.col("Start_Shift").fill_null(strategy="forward"),
+                pl.col("End_Shift").fill_null(strategy="forward"),
+            ])
+            .filter(pl.col("Scheduled Activity").is_not_null())
+        )
+
+        combined_df = (
+            IEX_edit.with_columns([
+                pl.col("Agent").str.extract(r"(\d+)", 1).cast(pl.Int64, strict=False).alias("IEX_ID"),
+            ])
+        )
+
+        # Chỉ lấy generate date mới nhất per agent per date
+        max_gd = (
+            combined_df.group_by(["IEX_ID", "Date"])
+            .agg(pl.col("Generate Date").max().alias("Max_GD"))
+        )
+
+        processed = (
+            combined_df
+            .join(max_gd, on=["IEX_ID", "Date"], how="left")
+            .filter(pl.col("Generate Date") == pl.col("Max_GD"))
+            .with_columns([
+                pl.col("Date").str.strip_chars().str.strptime(pl.Date, "%m/%d/%y", strict=False),
+                pl.col("Start_Shift").str.strptime(pl.Time, "%I:%M %p", strict=False),
+                pl.col("End_Shift").str.strptime(pl.Time,   "%I:%M %p", strict=False),
+                pl.col("Start_Action").str.strptime(pl.Time, "%I:%M %p", strict=False),
+                pl.col("End_Action").str.strptime(pl.Time,   "%I:%M %p", strict=False),
+                pl.col("IEX_ID").cast(pl.Int64, strict=False),
+            ])
+            .with_columns([
+                pl.col("Start_Action").fill_null(pl.col("Start_Shift")),
+                pl.col("End_Action").fill_null(pl.col("End_Shift")),
+            ])
+            .filter(pl.col("Start_Action").is_not_null() & pl.col("End_Action").is_not_null())
+            .with_columns([
+                (pl.col("Date").cast(pl.String) + " " + pl.col("Start_Action").cast(pl.String))
+                  .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_Start"),
+                (pl.col("Date").cast(pl.String) + " " + pl.col("End_Action").cast(pl.String))
+                  .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_End"),
+            ])
+            # Handle midnight crossover (End < Start → add 1 day)
+            .with_columns([
+                pl.when(pl.col("DT_End") < pl.col("DT_Start"))
+                  .then(pl.col("DT_End") + pl.duration(days=1))
+                  .otherwise(pl.col("DT_End")).alias("DT_End")
+            ])
+            # Truncate to 30-min interval boundaries
+            .with_columns([
+                pl.col("DT_Start").dt.truncate("30m").alias("IV_Start"),
+                pl.when(pl.col("DT_End") == pl.col("DT_End").dt.truncate("30m"))
+                  .then(pl.col("DT_End"))
+                  .otherwise(pl.col("DT_End").dt.truncate("30m") + pl.duration(minutes=30))
+                  .alias("IV_End"),
+            ])
+            # Expand to one row per 30-min VNT slot
+            .with_columns([
+                pl.datetime_ranges(
+                    pl.col("IV_Start"), pl.col("IV_End"), interval="30m", closed="left"
+                ).alias("VNT_Intervals")
+            ])
+            .explode("VNT_Intervals")
+            # Convert VNT → PST
+            .with_columns([
+                pl.col("VNT_Intervals")
+                  .dt.replace_time_zone("Asia/Ho_Chi_Minh")
+                  .dt.convert_time_zone("America/Los_Angeles")
+                  .dt.replace_time_zone(None)
+                  .alias("PST_Intervals"),
+            ])
+            .with_columns([
+                pl.col("PST_Intervals").dt.date().alias("Date_Converted"),
+                pl.lit(0.5).alias("Duration"),   # 30-min slot = 0.5 giờ
+            ])
+            # Join HC parquet để lấy Email Id từ IEX_ID
+            .join(hc_ext, left_on=["Date", "IEX_ID"], right_on=["Date", "IEX ID"], how="left")
+            .filter(pl.col("Scheduled Activity").is_not_null())
+            .filter(pl.col("Date_Converted").dt.year() == 2026)
+            .select([
+                "Email Id", "Date_Converted",
+                "VNT_Intervals", "PST_Intervals",
+                "Scheduled Activity", "Duration",
+            ])
+            .unique(subset=["Email Id", "VNT_Intervals", "Scheduled Activity"], keep="first")
+        )
+
+        print(f'✅ IEX from current_iex: {len(processed):,} rows | '              f'VNT: {processed["VNT_Intervals"].min()} → {processed["VNT_Intervals"].max()}')
+        return processed
+
+    except Exception as e:
+        print(f"❌ load_iex_from_current_iex error: {e}")
+        import traceback; traceback.print_exc()
+        return pl.DataFrame()
 
 def input_data(folder_path: str) -> pl.DataFrame:
     file_paths = (glob_module.glob(f'{folder_path}/*.xlsx') +
@@ -296,20 +486,10 @@ print(f'Columns     : {df_long.columns}')
 display(df_long.head(21))
 
 # ── IC_HCM_Details_Log ─────────────────────────────────────────────────────────
-IEX_Intervals_Input = (
-    input_data(folder_paths['iex_intervals_output'])
-    .with_columns([
-        pl.col('OracleID').cast(pl.Int64),
-        pl.col('IEX ID').cast(pl.Int64),
-        pl.col('Week_Monday').str.to_date('%Y-%m-%d'),
-        pl.col('Date_Converted').str.to_date('%Y-%m-%d'),
-        pl.col('VNT_Intervals').str.to_datetime('%Y-%m-%d %H:%M:%S'),
-        pl.col('PST_Intervals').str.to_datetime('%Y-%m-%d %H:%M:%S'),
-        pl.col('Datetime_Start_Time').str.to_datetime('%Y-%m-%d %H:%M:%S'),
-        pl.col('Datetime_End_Time').str.to_datetime('%Y-%m-%d %H:%M:%S'),
-        pl.col('Duration').cast(pl.Float64),
-    ])
-    .filter(pl.col('Date_Converted').dt.year() == 2026)
+# Load IEX schedule từ current_iex raw files (thay cho OUTPUT_AGENT_IEX_INTERVALS)
+IEX_Intervals_Input = load_iex_from_current_iex(
+    iex_dir    = folder_paths['current_iex'],
+    hc_parquet = folder_paths['hc_parquet'],
 )
 
 HC_EXTEND_COMBINED = (

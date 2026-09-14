@@ -7,16 +7,7 @@ from zoneinfo import ZoneInfo
 import openpyxl
 import warnings
 
-# [REAL — bỏ comment khi test OK, xóa block DRAFT bên dưới]
-# TEAMS_WEBHOOK_URL = "https://default599e51d62f8c43478e591f795a51a9.8c.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/d9dfae822f4941d0be070dd295d55658/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=zQ76qlawVl-CtgQ1Okym9_Vz4rdbSAa0Mc7VHESH3N4"
-
-# [DRAFT — đang active để test, xóa block này khi test OK]
-TEAMS_WEBHOOK_URL = (
-    "https://default599e51d62f8c43478e591f795a51a9.8c.environment.api.powerplatform.com:443"
-    "/powerautomate/automations/direct/workflows/30e46f2733bc4e48a92dc32f90ba9329"
-    "/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun"
-    "&sv=1.0&sig=xkD_H8_VvQh_XzhybXDxV3_gWFyC0E4-3Bpe_MJDJ44"
-)
+TEAMS_WEBHOOK_URL = "https://default599e51d62f8c43478e591f795a51a9.8c.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/d9dfae822f4941d0be070dd295d55658/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=zQ76qlawVl-CtgQ1Okym9_Vz4rdbSAa0Mc7VHESH3N4"
 
 FORECAST_DIR          = r"C:\Users\huuchinh.nguyen\Concentrix Corporation\WFM-Expedia-HCM - Branding files\Rawdata\CAPTURE\forecast_realtime"
 INTERVAL_DIR          = r"C:\Users\huuchinh.nguyen\Concentrix Corporation\WFM-Expedia-HCM - Branding files\Rawdata\CAPTURE\current_interval"

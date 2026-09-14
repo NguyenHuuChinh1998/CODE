@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 from openpyxl import Workbook, load_workbook
 
-# subprocess.run(["shutdown", "/s", "/t", "0"])
+#subprocess.run(["shutdown", "/s", "/t", "0"])
 
 if hasattr(sys.stdout, 'buffer'):
     try:
@@ -1013,14 +1013,17 @@ finally:
     print(f"{'═'*60}\n")
 
 # %%
-import openpyxl
+import openpyxl, os
 import polars as pl
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-UCP_FILE = r"C:\Users\huuchinh.nguyen\Concentrix Corporation\WFM-Expedia-HCM - Branding files\Rawdata\CAPTURE\EN- UCP.xlsx"
-TZ_VNT   = ZoneInfo("Asia/Ho_Chi_Minh")
-TZ_PST   = ZoneInfo("America/Los_Angeles")
+UCP_FILE        = r"C:\Users\huuchinh.nguyen\Concentrix Corporation\WFM-Expedia-HCM - Branding files\Rawdata\CAPTURE\EN- UCP.xlsx"
+UCP_RECORD_FILE = r"C:\Users\huuchinh.nguyen\Concentrix Corporation\WFM-Expedia-HCM - Branding files\Rawdata\CAPTURE\ucp_record.csv"
+TZ_VNT = ZoneInfo("Asia/Ho_Chi_Minh")
+TZ_PST = ZoneInfo("America/Los_Angeles")
+KEEP_DAYS = 10
+
 
 def fuzzy_site(val):
     s = str(val or '').lower()
@@ -1030,79 +1033,123 @@ def fuzzy_site(val):
     if 'cai'  in s: return 'CAI'
     return None
 
-def read_ucp_sheet(wb, sheet_name,
-                   req_start=7, req_end=10,
-                   extra_start=None, extra_end=None,
-                   data_start=3, data_end=50):
 
+def read_ucp_sheet(wb, sheet_name, req_start=7, req_end=10, extra_start=None, extra_end=None, data_start=3, data_end=50):
     ws = wb[sheet_name]
-
     req_map = {}
     for c in range(req_start, req_end + 1):
         site = fuzzy_site(ws.cell(row=2, column=c).value)
         if site: req_map[site] = c
-
     sup_map, mov_map = {}, {}
     if extra_start and extra_end:
         current_group = None
         for c in range(extra_start, extra_end + 1):
             r1 = str(ws.cell(row=1, column=c).value or '').lower()
-            if 'support' in r1:                        current_group = 'sup'
-            elif 'movement' in r1 or 'cross' in r1:   current_group = 'mov'
-
+            if 'support' in r1: current_group = 'sup'
+            elif 'movement' in r1 or 'cross' in r1: current_group = 'mov'
             site = fuzzy_site(ws.cell(row=2, column=c).value)
             if site:
                 if current_group == 'sup': sup_map[site] = c
                 elif current_group == 'mov': mov_map[site] = c
-
     print(f"  [{sheet_name}] Req:{list(req_map)} | Sup:{list(sup_map)} | Mov:{list(mov_map)}")
-
     rows = []
     for r in range(data_start, data_end + 1):
-        row = {}
-        has_val = False
+        row, has_val = {}, False
         for site in ['HCM', 'KOL', 'PUN', 'CAI']:
-            rv = ws.cell(r, req_map[site]).value    if site in req_map else None
-            sv = ws.cell(r, sup_map[site]).value    if site in sup_map else None
-            mv = ws.cell(r, mov_map[site]).value    if site in mov_map else None
+            rv = ws.cell(r, req_map[site]).value if site in req_map else None
+            sv = ws.cell(r, sup_map[site]).value if site in sup_map else None
+            mv = ws.cell(r, mov_map[site]).value if site in mov_map else None
             row[f'Req_{site}'] = rv
             row[f'Sup_{site}'] = sv
             row[f'Mov_{site}'] = mv
             if rv is not None: has_val = True
         if has_val: rows.append(row)
-
     return pl.DataFrame(rows) if rows else pl.DataFrame()
+
 
 def gen_intervals(n_rows):
     today    = datetime.now(TZ_PST).date()
     base_pst = datetime(today.year, today.month, today.day, 0, 0, tzinfo=TZ_PST)
     pst_list, vnt_list = [], []
     for i in range(n_rows):
-        pst = base_pst + timedelta(minutes=30*i)
+        pst = base_pst + timedelta(minutes=30 * i)
         pst_list.append(pst.strftime("%H:%M"))
         vnt_list.append(pst.astimezone(TZ_VNT).strftime("%H:%M"))
     return pst_list, vnt_list
 
+
 def attach_ucp_intervals(df, lob):
     pst_list, vnt_list = gen_intervals(len(df))
-    return df.with_columns([
-        pl.lit(lob).alias("LOB"),
-        pl.Series("PST", pst_list),
-        pl.Series("VNT", vnt_list),
-    ])
+    return df.with_columns([pl.lit(lob).alias("LOB"), pl.Series("PST", pst_list), pl.Series("VNT", vnt_list)])
 
-wb = openpyxl.load_workbook(UCP_FILE, data_only=True)
+
+def save_ucp_snapshot(df_ucp, record_file=UCP_RECORD_FILE):
+    now_pst     = datetime.now(TZ_PST)
+    slot_min    = 0 if now_pst.minute < 30 else 30
+    dl_interval = f"{now_pst.hour:02d}:{slot_min:02d}"
+    pst_date    = str(now_pst.date())
+    dl_dt       = now_pst.strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_date = str((now_pst.date() - timedelta(days=KEEP_DAYS)))
+    col_order   = ["PST_Date","Download_DT","Download_Interval","LOB","PST","VNT",
+                   "Req_HCM","Req_KOL","Req_PUN","Req_CAI",
+                   "Sup_HCM","Sup_KOL","Sup_PUN","Sup_CAI",
+                   "Mov_HCM","Mov_KOL","Mov_PUN","Mov_CAI"]
+    snapshot = (df_ucp
+                .with_columns([pl.lit(dl_dt).alias("Download_DT"),
+                               pl.lit(pst_date).alias("PST_Date"),
+                               pl.lit(dl_interval).alias("Download_Interval")])
+                .select([c for c in col_order if c in df_ucp.columns
+                         or c in ["PST_Date","Download_DT","Download_Interval"]]))
+    if os.path.exists(record_file):
+        existing = (pl.read_csv(record_file)
+                    .filter(~((pl.col("PST_Date") == pst_date) &
+                              (pl.col("Download_Interval") == dl_interval)))
+                    .filter(pl.col("PST_Date") > cutoff_date))
+        combined = pl.concat([existing, snapshot], how="diagonal_relaxed")
+    else:
+        combined = snapshot
+    combined = combined.sort(["PST_Date", "Download_Interval", "LOB", "PST"])
+    combined.write_csv(record_file)
+    today_rows     = combined.filter(pl.col("PST_Date") == pst_date)
+    n_intervals_td = today_rows.select("Download_Interval").n_unique()
+    n_days_kept    = combined.select("PST_Date").n_unique()
+    print(f"\n[UCP RECORD] {dl_dt} PST | interval: {dl_interval} | intervals today: {n_intervals_td} | days kept: {n_days_kept} | total rows: {len(combined)}")
+    latest = (today_rows
+              .filter(pl.col("Download_Interval") == dl_interval)
+              .select([c for c in ["LOB","PST","Req_HCM","Req_KOL","Req_PUN","Req_CAI"] if c in today_rows.columns]))
+    if not latest.is_empty():
+        print(f"  Req snapshot at {dl_interval}:")
+        print(latest)
+    return combined
+
+
+def query_ucp_record(record_file=UCP_RECORD_FILE, pst_date=None, as_of_interval=None, lob=None):
+    if not os.path.exists(record_file):
+        print("[UCP RECORD] File not found")
+        return pl.DataFrame()
+    df = pl.read_csv(record_file)
+    if pst_date is None: pst_date = str(datetime.now(TZ_PST).date())
+    df = df.filter(pl.col("PST_Date") == pst_date)
+    if lob: df = df.filter(pl.col("LOB") == lob)
+    if as_of_interval:
+        df       = df.filter(pl.col("Download_Interval") <= as_of_interval)
+        latest   = df.select("Download_Interval").max().item()
+        print(f"[UCP RECORD] as_of {as_of_interval} PST → using interval: {latest}")
+    else:
+        latest   = df.select("Download_Interval").max().item()
+        print(f"[UCP RECORD] Latest interval: {latest}")
+    df = df.filter(pl.col("Download_Interval") == latest)
+    return df.select([c for c in ["Download_DT","Download_Interval","LOB","PST","VNT","Req_HCM","Req_KOL","Req_PUN","Req_CAI"] if c in df.columns])
+
+
+wb     = openpyxl.load_workbook(UCP_FILE, data_only=True)
 print(f"Sheets: {wb.sheetnames}")
-
-df_lg = read_ucp_sheet(wb, "LG Chat", req_start=7, req_end=10, extra_start=21, extra_end=28)
-df_lg = attach_ucp_intervals(df_lg, "LG Chat")
-
-df_nl = read_ucp_sheet(wb, "NL Chat", req_start=7, req_end=10, extra_start=22, extra_end=30)
-df_nl = attach_ucp_intervals(df_nl, "NL Chat")
-
+df_lg  = attach_ucp_intervals(read_ucp_sheet(wb, "LG Chat", req_start=7, req_end=10, extra_start=21, extra_end=28), "LG Chat")
+df_nl  = attach_ucp_intervals(read_ucp_sheet(wb, "NL Chat", req_start=7, req_end=10, extra_start=22, extra_end=30), "NL Chat")
 df_ucp = pl.concat([df_lg, df_nl], how="diagonal_relaxed").sort(["LOB", "PST"])
 print(f"df_ucp shape: {df_ucp.shape}")
 print(df_ucp.head(5))
+df_record = save_ucp_snapshot(df_ucp)
 
 # %%
 import pathlib
@@ -1167,6 +1214,6 @@ cleanup_old_files(CAPTURE_DIR, keep_days=7)
 # chrome_options.add_argument("--start-maximized")
 
 # driver = webdriver.Chrome(service=Service(CHROMEDRIVER), options=chrome_options)
-# driver.get("https://cnxnice02b.nicecloudsvc.com/wfm/supervisor/reports-generate")
+# driver.get("https://console.vap.expedia.com/analytics-console-user-interface/optics/agentBreakdownRealtimeDashboard")
 
 
