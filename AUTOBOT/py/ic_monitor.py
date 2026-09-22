@@ -213,14 +213,19 @@ def load_iex_intervals():
             .filter(pl.col("Start_Action").is_not_null() & pl.col("End_Action").is_not_null())
             .with_columns([
                 (pl.col("Date").cast(pl.String) + " " + pl.col("Start_Action").cast(pl.String))
-                  .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_Start"),
+                .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_Start"),
                 (pl.col("Date").cast(pl.String) + " " + pl.col("End_Action").cast(pl.String))
-                  .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_End")
+                .str.strptime(pl.Datetime, "%Y-%m-%d %H:%M:%S", strict=False).alias("DT_End")
+            ])
+            .with_columns([
+                pl.when(pl.col("Start_Action") < pl.col("Start_Shift"))
+                .then(pl.col("DT_Start") + pl.duration(days=1))
+                .otherwise(pl.col("DT_Start")).alias("DT_Start")
             ])
             .with_columns([
                 pl.when(pl.col("DT_End") < pl.col("DT_Start"))
-                  .then(pl.col("DT_End") + pl.duration(days=1))
-                  .otherwise(pl.col("DT_End")).alias("DT_End")
+                .then(pl.col("DT_End") + pl.duration(days=1))
+                .otherwise(pl.col("DT_End")).alias("DT_End")
             ])
             .with_columns([
                 pl.col("DT_Start").dt.truncate("30m").alias("IV_Start"),
