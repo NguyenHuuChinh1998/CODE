@@ -497,7 +497,10 @@ HC_EXTEND_COMBINED = (
     .filter(pl.col('Year') == '2026')
     .select([
         pl.col('Date').str.to_date('%Y-%m-%d'),
-        (pl.col('Month') + '-01').str.to_date('%b-%y-%d').dt.strftime('%y_%m').alias('Month'),
+        pl.coalesce([
+            (pl.col('Month') + '-01').str.to_date('%b-%y-%d', strict=False).dt.strftime('%y_%m'),
+            pl.col('Month'),
+        ]).alias('Month'),
         pl.col('Email Id'), pl.col('Alias'), pl.col('Designation'),
         pl.col('Supervisor Name'), pl.col('LOB'), pl.col('Active'), 'Wave',
     ])

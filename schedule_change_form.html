@@ -1,0 +1,295 @@
+<title>Schedule Change Request</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: single centered card, max 560px */
+:root {
+  --bg:#EEF2F9;--surface:#FFFFFF;--surface2:#F4F7FC;--border:#D8E0EF;
+  --primary:#3B5BBF;--primary-d:#2D4499;--primary-l:#E4EBFF;
+  --fg:#14213D;--fg-m:#5D6E8C;--chip:#F0F4FB;
+  --ok:#0F7B5E;--ok-bg:#E4F5EF;--ok-bd:#9FD9C6;
+  --err:#B02A20;--err-bg:#FCECEA;--err-bd:#F0B5B0;
+  --b1:#6B3FCC;--b1-bg:#F1ECFF;--b1-bd:#CDB8F5;
+  --b2:#8A52D1;--b2-bg:#F6F0FF;--b2-bd:#D5BAF9;
+  --ml:#0F7B5E;--ml-bg:#E4F5EF;--ml-bd:#9FD9C6;
+  --tr:#9A4A0A;--tr-bg:#FEF2E4;--tr-bd:#F2C58A;
+  --r:10px;--shadow:0 2px 4px rgba(20,33,61,.06),0 6px 24px rgba(20,33,61,.08);
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111827;--surface:#1C2537;--surface2:#222D42;--border:#2E3D58;
+  --primary:#5878D4;--primary-d:#6B8CE8;--primary-l:#1E2D55;
+  --fg:#E4EAF6;--fg-m:#8899BB;--chip:#1A2540;
+  --b1:#9B71FF;--b1-bg:#1E1540;--b1-bd:#3D2480;
+  --b2:#AA80FF;--b2-bg:#201540;--b2-bd:#402880;
+  --ml:#34C890;--ml-bg:#0D2920;--ml-bd:#165438;
+  --tr:#E8A060;--tr-bg:#261500;--tr-bd:#6B3500;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#111827;--surface:#1C2537;--surface2:#222D42;--border:#2E3D58;
+  --primary:#5878D4;--primary-d:#6B8CE8;--primary-l:#1E2D55;
+  --fg:#E4EAF6;--fg-m:#8899BB;--chip:#1A2540;
+  --b1:#9B71FF;--b1-bg:#1E1540;--b1-bd:#3D2480;
+  --b2:#AA80FF;--b2-bg:#201540;--b2-bd:#402880;
+  --ml:#34C890;--ml-bg:#0D2920;--ml-bd:#165438;
+  --tr:#E8A060;--tr-bg:#261500;--tr-bd:#6B3500;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--fg);
+  min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px 64px}
+.card{width:100%;max-width:560px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.hdr{background:var(--primary);padding:20px 24px;display:flex;align-items:center;gap:14px}
+.hdr-icon{flex-shrink:0;width:42px;height:42px;background:rgba(255,255,255,.15);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:21px}
+.hdr-text h1{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.2px}
+.hdr-text p{font-size:11.5px;color:rgba(255,255,255,.6);margin-top:3px}
+.body{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
+.toast{display:none;padding:12px 16px;border-radius:9px;font-size:13px;font-weight:500;line-height:1.45;border:1.5px solid}
+.toast.ok{display:block;background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
+.toast.err{display:block;background:var(--err-bg);color:var(--err);border-color:var(--err-bd)}
+.field{display:flex;flex-direction:column;gap:5px}
+.lbl{font-size:10.5px;font-weight:600;color:var(--fg-m);text-transform:uppercase;letter-spacing:.55px}
+.lbl .opt{font-weight:400;text-transform:none;letter-spacing:0}
+select,input[type="date"],input[type="text"],textarea{
+  width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r);
+  font-family:inherit;font-size:14px;color:var(--fg);background:var(--surface);
+  transition:border-color .15s,box-shadow .15s}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%235D6E8C' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;appearance:none;cursor:pointer;padding-right:36px}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+select:disabled{opacity:.5;cursor:not-allowed}
+input::placeholder,textarea::placeholder{color:var(--fg-m);opacity:.7}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.chip{background:var(--chip);border:1.5px solid var(--border);border-radius:8px;padding:9px 12px}
+.chip-l{font-size:9.5px;font-weight:600;color:var(--fg-m);text-transform:uppercase;letter-spacing:.5px}
+.chip-v{font-size:13px;font-weight:500;color:var(--fg);margin-top:3px;min-height:18px}
+.divider{height:1px;background:var(--border)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbtn{padding:12px 8px;border-radius:10px;border:2px solid var(--border);background:var(--surface2);
+  cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:border-color .14s,background .14s,color .14s;color:var(--fg-m)}
+.tbtn .ti{font-size:22px}
+.tbtn .tl{font-size:11.5px;font-weight:600;text-align:center}
+.tbtn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+.tbtn.s-b1{border-color:var(--b1);color:var(--b1);background:var(--b1-bg)}
+.tbtn.s-b2{border-color:var(--b2);color:var(--b2);background:var(--b2-bg)}
+.tbtn.s-ml{border-color:var(--ml);color:var(--ml);background:var(--ml-bg)}
+.tbtn.s-tr{border-color:var(--tr);color:var(--tr);background:var(--tr-bg)}
+.sch{display:flex;flex-direction:column;gap:10px}
+.sch-sub{font-size:11px;font-weight:500;color:var(--fg-m);margin-bottom:4px}
+.trow{display:grid;grid-template-columns:1.5fr 1fr;gap:7px}
+.arr-row{display:flex;align-items:center;justify-content:center}
+.arr-pill{background:var(--primary-l);color:var(--primary);padding:5px 18px;border-radius:20px;font-size:11.5px;font-weight:600}
+textarea{resize:vertical;min-height:76px;line-height:1.55}
+.sbtn{width:100%;padding:13px;background:var(--primary);color:#fff;border:none;border-radius:var(--r);
+  font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;letter-spacing:-.1px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .15s,transform .12s,box-shadow .12s}
+.sbtn:hover:not(:disabled){background:var(--primary-d);transform:translateY(-1px);box-shadow:0 4px 16px rgba(59,91,191,.3)}
+.sbtn:active:not(:disabled){transform:none}
+.sbtn:disabled{opacity:.55;cursor:not-allowed}
+.foot{text-align:center;font-size:11px;color:var(--fg-m);padding-bottom:2px}
+</style>
+
+<div class="card">
+  <div class="hdr">
+    <div class="hdr-icon">&#x1F4CB;</div>
+    <div class="hdr-text">
+      <h1>Schedule Change Request</h1>
+      <p>WFM &middot; Expedia &middot; ONEHUB Vietnam</p>
+    </div>
+  </div>
+  <div class="body">
+    <div class="toast" id="toast" role="alert"></div>
+
+    <div class="field">
+      <div class="lbl">Supervisor</div>
+      <select id="supSel" onchange="onSup()">
+        <option value="">&#8212; Select supervisor &#8212;</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <div class="lbl">Agent</div>
+      <select id="agentSel" onchange="onAgent()" disabled>
+        <option value="">&#8212; Select agent &#8212;</option>
+      </select>
+    </div>
+
+    <div class="chips">
+      <div class="chip"><div class="chip-l">IEX ID</div><div class="chip-v" id="cIex">&#8212;</div></div>
+      <div class="chip"><div class="chip-l">Oracle ID</div><div class="chip-v" id="cOracle">&#8212;</div></div>
+      <div class="chip"><div class="chip-l">LOB</div><div class="chip-v" id="cLob">&#8212;</div></div>
+      <div class="chip"><div class="chip-l">Designation</div><div class="chip-v" id="cDesig">&#8212;</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field">
+      <div class="lbl">Request Type</div>
+      <div class="tgrid">
+        <button class="tbtn" id="tb1" onclick="selType('Break 1','s-b1')">
+          <span class="ti">&#x2615;</span><span class="tl">Break 1</span>
+        </button>
+        <button class="tbtn" id="tb2" onclick="selType('Break 2','s-b2')">
+          <span class="ti">&#x2615;</span><span class="tl">Break 2</span>
+        </button>
+        <button class="tbtn" id="tb3" onclick="selType('Meal','s-ml')">
+          <span class="ti">&#x1F37D;&#xFE0F;</span><span class="tl">Meal</span>
+        </button>
+        <button class="tbtn" id="tb4" onclick="selType('Training/Coaching/Meeting','s-tr')">
+          <span class="ti">&#x1F4DA;</span><span class="tl">Training / Coaching / Meeting</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field">
+      <div class="lbl">Schedule Change</div>
+      <div class="sch">
+        <div>
+          <div class="sch-sub">&#x1F4C5; Current schedule (Old)</div>
+          <div class="trow">
+            <input type="date" id="oldDate">
+            <input type="text" id="oldTime" placeholder="HH:MM" maxlength="5" oninput="fmtTime(this)">
+          </div>
+        </div>
+        <div class="arr-row"><span class="arr-pill">&#x2193; Change to</span></div>
+        <div>
+          <div class="sch-sub">&#x1F4C5; New schedule</div>
+          <div class="trow">
+            <input type="date" id="newDate">
+            <input type="text" id="newTime" placeholder="HH:MM" maxlength="5" oninput="fmtTime(this)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="lbl">Note <span class="opt">(optional)</span></div>
+      <textarea id="note" placeholder="Additional context or reason for this change&hellip;"></textarea>
+    </div>
+
+    <button class="sbtn" id="sbtn" onclick="doSubmit()">
+      <span>Submit Request</span><span aria-hidden="true">&#x2192;</span>
+    </button>
+    <p class="foot">Requests are reviewed by your supervisor &middot; WFM Team</p>
+  </div>
+</div>
+
+<script>
+const AGENTS=[{"name":"TRUONG THIEN THANH TOAN","iexId":"3020945","oracleId":"102029874","alias":"Steven","designation":"Sr. SME, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thienthanhtoan.truong@concentrix.com"},{"name":"TRAN THI NGOC BICH","iexId":"","oracleId":"102173363","alias":"Kris","designation":"Trainer II","lob":"Support","supervisor":"Tran Tran","email":"thingocbich.tran@concentrix.com"},{"name":"TRAN HUYNH DUC TRAN","iexId":"","oracleId":"102369579","alias":"Bilbo","designation":"Supervisor, Training & Quality","lob":"Support","supervisor":"Hai Van Le","email":"huynhductran.tran@concentrix.com"},{"name":"TRAN THAO UYEN","iexId":"","oracleId":"102371964","alias":"Katie","designation":"Team Leader, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thaouyen.tran1@concentrix.com"},{"name":"DINH THI NGOC HAN","iexId":"3082332","oracleId":"102370804","alias":"Catherine","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"thingochan.dinh@concentrix.com"},{"name":"NGUYEN HUU CHINH","iexId":"","oracleId":"102456984","alias":"Chill","designation":"Analyst, WFM Real Time Management","lob":"WFM","supervisor":"Tran Van","email":"huuchinh.nguyen@concentrix.com"},{"name":"DO GIA COP","iexId":"","oracleId":"102458990","alias":"Jacob","designation":"Sr. Quality Evaluator","lob":"Support","supervisor":"Tran Tran","email":"giacop.do@concentrix.com"},{"name":"PHAM THI TUYET NHI","iexId":"3084777","oracleId":"102477293","alias":"Candace","designation":"Quality Evaluator","lob":"Support","supervisor":"Tran Tran","email":"thituyetnhi.pham2@concentrix.com"},{"name":"LE THI THU MINH","iexId":"","oracleId":"102477371","alias":"Mia","designation":"Team Leader, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thithuminh.le@concentrix.com"},{"name":"K’ SONH","iexId":"3084770","oracleId":"102477422","alias":"Scarlett","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"sonh.k@concentrix.com"},{"name":"HUYNH NGOC HUE TRANG","iexId":"3084756","oracleId":"102477510","alias":"Jane","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngochuetrang.huynh@concentrix.com"},{"name":"VO THANH TIEN","iexId":"3084782","oracleId":"102478278","alias":"Auty","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Tran Thao Uyen","email":"thanhtien.vo@concentrix.com"},{"name":"TA KHANH HOA","iexId":"3085158","oracleId":"102482237","alias":"Dannie","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Chau Thien Kim","email":"khanhhoa.ta@concentrix.com"},{"name":"HOANG THI PHUONG HOA","iexId":"3000182","oracleId":"102484482","alias":"Jacy","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"thiphuonghoa.hoang@concentrix.com"},{"name":"TRAN HOANG MY ANH","iexId":"3001626","oracleId":"102509109","alias":"Mya","designation":"Sr. SME, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"hoangmyanh.tran@concentrix.com"},{"name":"NGUYEN THI THIEN AN","iexId":"3003446","oracleId":"102517346","alias":"Amy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"thithienan.nguyen@concentrix.com"},{"name":"BUI BA DUONG","iexId":"3052306","oracleId":"103060435","alias":"Pynkee","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"baduong.bui@concentrix.com"},{"name":"LAI NGOC AI LINH","iexId":"3005443","oracleId":"102830316","alias":"Linh","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"ngocailinh.lai@concentrix.com"},{"name":"TRINH HOANG NAM","iexId":"3005578","oracleId":"102831065","alias":"Brian","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"hoangnam.trinh@concentrix.com"},{"name":"DO DUC DONG","iexId":"3021522","oracleId":"102855952","alias":"Dandy  ","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Tran Thao Uyen","email":"ducdong.do@concentrix.com"},{"name":"PHUNG NGOC TRAM","iexId":"3085338","oracleId":"103082112","alias":"Julie","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"ngoctram.phung@concentrix.com"},{"name":"NGUYEN HA TU UYEN","iexId":"3086394","oracleId":"103092092","alias":"Emily","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"hatuuyen.nguyen@concentrix.com"},{"name":"PATAR KIRPAN","iexId":"","oracleId":"102884675","alias":"Kirpan","designation":"Operations Manager I","lob":"Support","supervisor":"Suneja Puneet","email":"kirpan.patar@concentrix.com"},{"name":"TO NGUYEN HOANG LONG","iexId":"3052187","oracleId":"103060430","alias":"Drake","designation":"Advisor I, Customer Service","lob":"HPO","supervisor":"Mia Minh Le","email":"nguyenhoanglong.to@concentrix.com"},{"name":"BUI NGOC THUAN VY","iexId":"3109394","oracleId":"103293751","alias":"Mimi","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"ngocthuanvy.bui@concentrix.com"},{"name":"NGUYEN QUOC HUNG","iexId":"3112779","oracleId":"103304866","alias":"Joey","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"quochung.nguyen4@concentrix.com"},{"name":"NGUYEN VAN PHUC","iexId":"3052123","oracleId":"103060459","alias":"Josh","designation":"Advisor I, Customer Service","lob":"Support_Flex_Trainer","supervisor":"Tran Thao Uyen","email":"vanphuc.nguyen@concentrix.com"},{"name":"PHUNG HA TRAN","iexId":"3052315","oracleId":"103060467","alias":"Anna","designation":"Advisor I, Customer Service","lob":"HPO","supervisor":"Mia Minh Le","email":"hatran.phung@concentrix.com"},{"name":"NGUYEN THANH LUAN","iexId":"3052052","oracleId":"103060471","alias":"Bob","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Chau Thien Kim","email":"thanhluan.nguyen2@concentrix.com"},{"name":"DUONG THI THUY DUONG","iexId":"3112809","oracleId":"103305150","alias":"Reina","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"thithuyduong.duong@concentrix.com"},{"name":"DOAN AN NY","iexId":"3085545","oracleId":"103085298","alias":"Annie","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Ann","email":"anny.doan@concentrix.com"},{"name":"TRUONG HUU AN","iexId":"3002205","oracleId":"103550260","alias":"Joe","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"huuan.truong@concentrix.com"},{"name":"TRAN THI TUONG VY","iexId":"3087859","oracleId":"103103213","alias":"Vy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"thituongvy.tran@concentrix.com"},{"name":"PHAN THI KIM TUYEN","iexId":"3089170","oracleId":"103109089","alias":"Tris","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"thikimtuyen.phan@concentrix.com"},{"name":"NGUYEN HAI NAM","iexId":"3089101","oracleId":"103109336","alias":"Nathan","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"hainam.nguyen@concentrix.com"},{"name":"NGUYEN DANG KHOA","iexId":"3089175","oracleId":"103109339","alias":"Alex","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"dangkhoa.nguyen2@concentrix.com"},{"name":"DUONG CONG HOANG","iexId":"3089163","oracleId":"103109136","alias":"Harry","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"conghoang.duong@concentrix.com"},{"name":"TRAN THI KIEU","iexId":"3089116","oracleId":"103109343","alias":"Jiao","designation":"Advisor I, Customer Service","lob":"Support_Flex_QA","supervisor":"Chau Thien Kim","email":"thikieu.tran@concentrix.com"},{"name":"NGUYEN LE TAM LIEN","iexId":"3089126","oracleId":"103109151","alias":"Lin","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Thao Uyen","email":"letamlien.nguyen@concentrix.com"},{"name":"VUU TIEN NHAN","iexId":"3089155","oracleId":"103109357","alias":"Simon","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"tiennhan.vuu@concentrix.com"},{"name":"LE MINH QUAN","iexId":"3089724","oracleId":"103111956","alias":"Ted","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"minhquan.le@concentrix.com"},{"name":"TRAN (TRAN THI NGOC THAO)","iexId":"","oracleId":"103110013","alias":"Ann","designation":"Team Leader, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thingocthao.tran@concentrix.com"},{"name":"NGUYEN HA TUAN THIEN","iexId":"3089861","oracleId":"103113926","alias":"Good","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"hatuanthien.nguyen@concentrix.com"},{"name":"NGUYEN THANH HAO","iexId":"3090069","oracleId":"103116487","alias":"Pablo","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thanhhao.nguyen@concentrix.com"},{"name":"CHAU THIEN KIM","iexId":"","oracleId":"103117188","alias":"Kim","designation":"Team Leader, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thienkim.chau@concentrix.com"},{"name":"NGUYEN BAO TAY NGUYEN","iexId":"3002206","oracleId":"103550261","alias":"Travis","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"baotaynguyen.nguyen@concentrix.com"},{"name":"LE NGUYEN DAN ANH","iexId":"3091524","oracleId":"103125208","alias":"Lana","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Truong Thien Thanh Toan","email":"nguyendananh.le@concentrix.com"},{"name":"NGUYEN QUANG HIEN","iexId":"3091565","oracleId":"103125229","alias":"Guyver","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Nguyen Thi Anh Thu","email":"quanghien.nguyen@concentrix.com"},{"name":"PHAN DAT LOI","iexId":"3092114","oracleId":"103130519","alias":"Miracle","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"datloi.phan1@concentrix.com"},{"name":"DOAN BAO TRAM","iexId":"3092227","oracleId":"103132423","alias":"Joy","designation":"Advisor I, Customer Service","lob":"Support_Flex_SME","supervisor":"Chau Thien Kim","email":"baotram.doan@concentrix.com"},{"name":"NGUYEN QUYNH TUYET KHA","iexId":"3092350","oracleId":"103133036","alias":"Kha","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Chau Thien Kim","email":"quynhtuyetkha.nguyen@concentrix.com"},{"name":"TRAN THI LAN HUONG","iexId":"3093306","oracleId":"103139871","alias":"Tray","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"thilanhuong.tran1@concentrix.com"},{"name":"HUYNH QUANG ANH","iexId":"3096637","oracleId":"103169795","alias":"Jason","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"quanganh.huynh@concentrix.com"},{"name":"CHINH NGOC THU","iexId":"3096524","oracleId":"103169814","alias":"Jezz","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngocthu.chinh@concentrix.com"},{"name":"MS. HO NGOC HUYEN TRANG","iexId":"3096723","oracleId":"103169816","alias":"Jane","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngochuyentrang.ho@concentrix.com"},{"name":"BUI HOANG CAM NHUNG","iexId":"3097227","oracleId":"103173195","alias":"Nhung","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"hoangcamnhung.bui@concentrix.com"},{"name":"NGUYEN MINH NHAT","iexId":"3097284","oracleId":"103173197","alias":"Nathan","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"minhnhat.nguyen3@concentrix.com"},{"name":"NGUYEN THI ANH THU","iexId":"","oracleId":"103177016","alias":"Shing","designation":"Team Leader, Operations","lob":"Support","supervisor":"Patar Kirpan","email":"thianhthu.nguyen7@concentrix.com"},{"name":"TRAN PHI LINH","iexId":"3109290","oracleId":"103293732","alias":"Matthew","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"philinh.tran@concentrix.com"},{"name":"NGUYEN THUY TRAM","iexId":"3002211","oracleId":"103550263","alias":"Julia","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"thuytram.nguyen@concentrix.com"},{"name":"NGUYEN DINH TUAN","iexId":"3109338","oracleId":"103293756","alias":"Tuna","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"dinhtuan.nguyen@concentrix.com"},{"name":"NGUYEN THI KIM NGAN","iexId":"3109399","oracleId":"103293766","alias":"Cia","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"thikimngan.nguyen11@concentrix.com"},{"name":"VO DUC HUY","iexId":"3109357","oracleId":"103293773","alias":"Wil","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"duchuy.vo@concentrix.com"},{"name":"HOANG DAI HAI","iexId":"3109551","oracleId":"103294755","alias":"Jason","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"daihai.hoang1@concentrix.com"},{"name":"TRAN DUC TIN","iexId":"3109643","oracleId":"103296160","alias":"Timmy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"ductin.tran@concentrix.com"},{"name":"TRAN CHAU BAO YEN","iexId":"3109794","oracleId":"103297566","alias":"Joyce","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"chaubaoyen.tran@concentrix.com"},{"name":"NGUYEN NGOC HOANG YEN","iexId":"3110171","oracleId":"103300418","alias":"Ella","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"ngochoangyen.nguyen@concentrix.com"},{"name":"BUI VAN PHUC","iexId":"3029695","oracleId":"103559278","alias":"Clive","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"vanphuc.bui@concentrix.com"},{"name":"NGUYEN HUYNH THIEN NHAN","iexId":"3029720","oracleId":"103559293","alias":"Jay","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"huynhthiennhan.nguyen1@concentrix.com"},{"name":"DANG THI DIEM QUYNH","iexId":"3029689","oracleId":"103559310","alias":"Jane","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"thidiemquynh.dang@concentrix.com"},{"name":"NGUYEN TUAN ANH","iexId":"3029722","oracleId":"103559312","alias":"Isaac","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"tuananh.nguyen6@concentrix.com"},{"name":"NGUYEN THI ANH DUONG","iexId":"3011325","oracleId":"103578446","alias":"Annie","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"thianhduong.nguyen@concentrix.com"},{"name":"LY NGOC HIEN","iexId":"3011314","oracleId":"103578443","alias":"Helen","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Truong Thien Thanh Toan","email":"ngochien.ly@concentrix.com"},{"name":"NGUYEN TAN NHAT TRUONG","iexId":"3026470","oracleId":"103548859","alias":"Timmy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"tannhattruong.nguyen@concentrix.com"},{"name":"NGUYEN KHAC BAO THAI","iexId":"3026476","oracleId":"103548862","alias":"Luke","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"khacbaothai.nguyen@concentrix.com"},{"name":"NGUYEN TRAN ANH THU","iexId":"3026455","oracleId":"103548811","alias":"Grace","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"trananhthu.nguyen2@concentrix.com"},{"name":"NGO HA TRANG","iexId":"3026472","oracleId":"103548832","alias":"Andy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"hatrang.ngo@concentrix.com"},{"name":"HO QUY MINH","iexId":"3026445","oracleId":"103548833","alias":"Marc","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"quyminh.ho@concentrix.com"},{"name":"VU NGOC THACH","iexId":"3026477","oracleId":"103548848","alias":"Aizy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngocthach.vu@concentrix.com"},{"name":"NGUYEN HOANG QUOC VU","iexId":"3026489","oracleId":"103548834","alias":"Skye","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"hoangquocvu.nguyen@concentrix.com"},{"name":"NGUYEN VIET TRI","iexId":"3026458","oracleId":"103548830","alias":"Dan","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"viettri.nguyen@concentrix.com"},{"name":"NGUYEN THI HAI LINH","iexId":"3026444","oracleId":"103548829","alias":"Vivian","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"thihailinh.nguyen1@concentrix.com"},{"name":"PHAM THANH VU","iexId":"3005527","oracleId":"102830253","alias":"Xavier","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"thanhvu.pham@concentrix.com"},{"name":"NGO VAN MINH DUY","iexId":"3014817","oracleId":"102864715","alias":"Dalan","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"vanminhduy.ngo@concentrix.com"},{"name":"NGUYEN MIA TUYET MAI","iexId":"3020268","oracleId":"102884064","alias":"Mia","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"thituyetmai.nguyen@concentrix.com"},{"name":"VO TRAN HIEN MAI","iexId":"3052243","oracleId":"103060453","alias":"Hera","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"tranhienmai.vo@concentrix.com"},{"name":"NGUYEN LE NGOC KHANH","iexId":"3085344","oracleId":"103082121","alias":"Khanh","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"lengockhanh.nguyen@concentrix.com"},{"name":"NGUYEN THANH TRUNG","iexId":"3086429","oracleId":"103092310","alias":"Yue","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Thao Uyen","email":"thanhtrung.nguyen2@concentrix.com"},{"name":"PHAM NGOC QUYNH ANH","iexId":"3029700","oracleId":"103559011","alias":"Weasley","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngocquynhanh.pham@concentrix.com"},{"name":"LE THUY TRIEU","iexId":"3090805","oracleId":"103121098","alias":"Jill","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thuytrieu.le@concentrix.com"},{"name":"LUONG TRONG DUY","iexId":"3029693","oracleId":"103559014","alias":"Dan","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"trongduy.luong@concentrix.com"},{"name":"NGUYEN THANH TRUC","iexId":"3026468","oracleId":"103548841","alias":"Trudy","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thanhtruc.nguyen5@concentrix.com"},{"name":"TRUONG THI MY HUYEN","iexId":"3026474","oracleId":"103548843","alias":"Bella","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thimyhuyen.truong@concentrix.com"},{"name":"NGUYEN NGOC TUYEN","iexId":"3030509","oracleId":"103560998","alias":"Daria","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"ngoctuyen.nguyen1@concentrix.com"},{"name":"DINH GIA THINH","iexId":"3035070","oracleId":"103573270","alias":"Tony","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Truong Thien Thanh Toan","email":"giathinh.dinh@concentrix.com"},{"name":"HUYNH KHUONG AN","iexId":"3035064","oracleId":"103573205","alias":"Brian","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Truong Thien Thanh Toan","email":"khuongan.huynh@concentrix.com"},{"name":"HUYNH NHU THUAT","iexId":"3035060","oracleId":"103573271","alias":"Mason","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Chau Thien Kim","email":"nhuthuat.huynh@concentrix.com"},{"name":"NGUYEN LE HONG TU","iexId":"3035072","oracleId":"103573259","alias":"Kaiser","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"lehongtu.nguyen@concentrix.com"},{"name":"PHAM TRUNG TIN","iexId":"3035056","oracleId":"103573260","alias":"Leo","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Truong Thien Thanh Toan","email":"trungtin.pham@concentrix.com"},{"name":"TRAN THI TUYET NHUNG","iexId":"3035065","oracleId":"103573204","alias":"Rose","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thituyetnhung.tran@concentrix.com"},{"name":"VUONG THI THUY LINH","iexId":"3035073","oracleId":"103573207","alias":"Caroline","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Chau Thien Kim","email":"thithuylinh.vuong@concentrix.com"},{"name":"DANG NU NGOC TRINH","iexId":"3029716","oracleId":"103559012","alias":"Sarah","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"nungoctrinh.dang@concentrix.com"},{"name":"NGUYEN PHUOC THIEN","iexId":"3029706","oracleId":"103559271","alias":"Joe","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"phuocthien.nguyen@concentrix.com"},{"name":"NGUYEN QUANG DO","iexId":"3011134","oracleId":"103578428","alias":"Joseph","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"quangdo.nguyen@concentrix.com"},{"name":"NGUYEN THI TO UYEN","iexId":"3011287","oracleId":"103578438","alias":"Irynna","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"thitouyen.nguyen@concentrix.com"},{"name":"DOAN QUOC THUAN","iexId":"3014279","oracleId":"103579593","alias":"Mark","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Ann","email":"quocthuan.doan@concentrix.com"},{"name":"NGUYEN TRAN THANH PHONG","iexId":"3036682","oracleId":"103585948","alias":"Wind","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"tranthanhphong.nguyen@concentrix.com"},{"name":"NGUYEN HOANG LAM VU","iexId":"3036686","oracleId":"103585973","alias":"Thomas","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Hoang My Anh","email":"hoanglamvu.nguyen@concentrix.com"},{"name":"LE THI BAO TAM","iexId":"3036663","oracleId":"103585971","alias":"Xavia","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"thibaotam.le@concentrix.com"},{"name":"NGUYEN VO DANG KHOA","iexId":"3036672","oracleId":"103585879","alias":"Kevin","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"vodangkhoa.nguyen@concentrix.com"},{"name":"NGUYEN GIA HUY","iexId":"3036687","oracleId":"103585930","alias":"Samuel","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Nguyen Thi Anh Thu","email":"giahuy.nguyen3@concentrix.com"},{"name":"TRAN SANG SANG","iexId":"3037560","oracleId":"103585938","alias":"Ray","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"sangsang.tran@concentrix.com"},{"name":"LE THI HONG NHUNG","iexId":"3039619","oracleId":"103592739","alias":"Jasmine","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Hoang My Anh","email":"thihongnhung.le@concentrix.com"},{"name":"NGU DUY TINH","iexId":"3039631","oracleId":"103592774","alias":"Wude","designation":"Advisor I, Customer Service","lob":"Lodging","supervisor":"Tran Hoang My Anh","email":"duytinh.ngu@concentrix.com"},{"name":"NGUYEN HUYNH TRI DUNG","iexId":"3039624","oracleId":"103592758","alias":"Brian","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"huynhtridung.nguyen@concentrix.com"},{"name":"NGUYEN THI DIEM QUYNH ","iexId":"3039630","oracleId":"103592736","alias":"Jane","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"thidiemquynh.nguyen2@concentrix.com"},{"name":"NGUYEN THI NHU Y","iexId":"3039641","oracleId":"103592752","alias":"Minc","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"thinhuy.nguyen4@concentrix.com"},{"name":"NGUY THUY QUYEN","iexId":"3039646","oracleId":"103592773","alias":"Quin","designation":"Advisor I, Customer Service","lob":"LG Chat CSG","supervisor":"Tran Hoang My Anh","email":"thuyquyen.nguy@concentrix.com"},{"name":"DOAN QUOC KHANH ","iexId":"","oracleId":"103611143","alias":"","designation":"Advisor I, Customer Service","lob":"HPO","supervisor":"Mia Minh Le","email":"quockhanh.doan@concentrix.com"},{"name":"TRAN PHUNG ANH TU","iexId":"","oracleId":"103611144","alias":"","designation":"Advisor I, Customer Service","lob":"HPO","supervisor":"Mia Minh Le","email":"phunganhtu.tran@concentrix.com"}];
+const SUBMIT_URL="YOUR_POWER_AUTOMATE_URL_HERE";
+let reqType="",reqCls="";
+(function(){
+  const sups=[...new Set(AGENTS.map(a=>a.supervisor).filter(Boolean))].sort();
+  const sel=document.getElementById("supSel");
+  sups.forEach(s=>{const o=document.createElement("option");o.value=o.textContent=s;sel.appendChild(o);});
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById("oldDate").value=today;
+  document.getElementById("newDate").value=today;
+})();
+function onSup(){
+  const sup=document.getElementById("supSel").value;
+  const asel=document.getElementById("agentSel");
+  asel.innerHTML="<option value=''>— Select agent —</option>";
+  clearChips();
+  if(!sup){asel.disabled=true;return;}
+  AGENTS.filter(a=>a.supervisor===sup).sort((a,b)=>a.name.localeCompare(b.name)).forEach(a=>{
+    const o=document.createElement("option");
+    o.value=a.oracleId;
+    o.textContent=a.name+(a.alias?" ("+a.alias+")":"");
+    asel.appendChild(o);
+  });
+  asel.disabled=false;
+}
+function onAgent(){
+  const id=document.getElementById("agentSel").value;
+  if(!id){clearChips();return;}
+  const a=AGENTS.find(x=>x.oracleId===id);
+  if(!a){clearChips();return;}
+  document.getElementById("cIex").textContent=a.iexId||"—";
+  document.getElementById("cOracle").textContent=a.oracleId||"—";
+  document.getElementById("cLob").textContent=a.lob||"—";
+  document.getElementById("cDesig").textContent=a.designation||"—";
+}
+function clearChips(){["cIex","cOracle","cLob","cDesig"].forEach(id=>document.getElementById(id).textContent="—");}
+function selType(type,cls){
+  reqType=type;reqCls=cls;
+  document.querySelectorAll(".tbtn").forEach(b=>b.className="tbtn");
+  const map={"s-b1":"tb1","s-b2":"tb2","s-ml":"tb3","s-tr":"tb4"};
+  document.getElementById(map[cls]).classList.add(cls);
+}
+function fmtTime(inp){
+  let v=inp.value.replace(/\D/g,"");
+  if(v.length>2)v=v.slice(0,2)+":"+v.slice(2,4);
+  inp.value=v;
+}
+function validTime(v){
+  if(!v||v.length!==5||v[2]!==":")return false;
+  const[h,m]=v.split(":").map(Number);
+  return h>=0&&h<=23&&m>=0&&m<=59;
+}
+function showToast(msg,type){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.className="toast "+type;
+  t.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function doSubmit(){
+  if(!document.getElementById("supSel").value)return showToast("⚠️ Please select a supervisor.","err");
+  const agentId=document.getElementById("agentSel").value;
+  if(!agentId)return showToast("⚠️ Please select an agent.","err");
+  if(!reqType)return showToast("⚠️ Please select a Request Type.","err");
+  const oldDate=document.getElementById("oldDate").value;
+  const oldTime=document.getElementById("oldTime").value;
+  const newDate=document.getElementById("newDate").value;
+  const newTime=document.getElementById("newTime").value;
+  if(!oldDate)return showToast("⚠️ Please select Old Date.","err");
+  if(!validTime(oldTime))return showToast("⚠️ Old Time: enter valid time, e.g. 08:30","err");
+  if(!newDate)return showToast("⚠️ Please select New Date.","err");
+  if(!validTime(newTime))return showToast("⚠️ New Time: enter valid time, e.g. 09:00","err");
+  const agent=AGENTS.find(a=>a.oracleId===agentId);
+  const now=new Date();
+  const p2=n=>String(n).padStart(2,"0");
+  const fDate=s=>{const[y,m,d]=s.split("-");return d+"/"+m+"/"+y;};
+  const payload={
+    Timestamp:p2(now.getDate())+"/"+p2(now.getMonth()+1)+"/"+now.getFullYear()+" "+p2(now.getHours())+":"+p2(now.getMinutes()),
+    OracleID:agent.oracleId,Employee_Name:agent.name,IEX_ID:agent.iexId,
+    Supervisor:agent.supervisor,Request_Type:reqType,
+    Old_Date:fDate(oldDate),Old_Time:oldTime,New_Date:fDate(newDate),New_Time:newTime,
+    Note:document.getElementById("note").value.trim(),Status:"Pending"
+  };
+  const btn=document.getElementById("sbtn");
+  btn.disabled=true;btn.innerHTML="<span>Submitting…</span>";
+  if(!SUBMIT_URL||SUBMIT_URL==="YOUR_POWER_AUTOMATE_URL_HERE"){
+    console.log("PAYLOAD:",JSON.stringify(payload,null,2));
+    await new Promise(r=>setTimeout(r,600));
+    showToast("✅ [Demo] Form valid. Set SUBMIT_URL to enable real submission. Check browser console for payload.","ok");
+    btn.disabled=false;btn.innerHTML="<span>Submit Request</span><span aria-hidden='true'>→</span>";
+    return;
+  }
+  try{
+    const res=await fetch(SUBMIT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(res.ok||res.status===202){
+      showToast("✅ Request submitted! Your supervisor will review it shortly.","ok");
+      resetForm();
+    }else{
+      showToast("❌ Submission failed (HTTP "+res.status+"). Please try again or contact WFM.","err");
+    }
+  }catch(e){showToast("❌ Network error: "+e.message,"err");}
+  finally{btn.disabled=false;btn.innerHTML="<span>Submit Request</span><span aria-hidden='true'>→</span>";}
+}
+function resetForm(){
+  document.getElementById("supSel").value="";
+  const asel=document.getElementById("agentSel");
+  asel.innerHTML="<option value=''>— Select agent —</option>";
+  asel.disabled=true;clearChips();reqType="";reqCls="";
+  document.querySelectorAll(".tbtn").forEach(b=>b.className="tbtn");
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById("oldDate").value=today;document.getElementById("oldTime").value="";
+  document.getElementById("newDate").value=today;document.getElementById("newTime").value="";
+  document.getElementById("note").value="";
+}
+</script>
