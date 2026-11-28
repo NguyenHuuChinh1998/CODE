@@ -109,7 +109,6 @@ def kill_orphan_chromedriver(profile_keyword="new_chrome_profile"):
     import time; time.sleep(3)
     print("[CLEANUP] Done\n")
 
-
 log_step("BOT START", "✅ OK", f"Run ID: {RUN_ID}")
 kill_orphan_chromedriver()
 
@@ -153,7 +152,7 @@ DST_UCP          = os.path.join(BASE_CAPTURE, "EN- UCP.xlsx")
 LOGIN_VERIFY_CSS = "button.settingsButton"
 LOGIN_TIMEOUT    = 20
 CNX_USER         = "huuchinh.nguyen@concentrix.com"
-CNX_PASS         = "Concentrix@130499"
+CNX_PASS         = "Concentrix@123456"
 
 
 def _ts():
@@ -1140,7 +1139,6 @@ def query_ucp_record(record_file=UCP_RECORD_FILE, pst_date=None, as_of_interval=
         print(f"[UCP RECORD] Latest interval: {latest}")
     df = df.filter(pl.col("Download_Interval") == latest)
     return df.select([c for c in ["Download_DT","Download_Interval","LOB","PST","VNT","Req_HCM","Req_KOL","Req_PUN","Req_CAI"] if c in df.columns])
-
 
 wb     = openpyxl.load_workbook(UCP_FILE, data_only=True)
 print(f"Sheets: {wb.sheetnames}")
