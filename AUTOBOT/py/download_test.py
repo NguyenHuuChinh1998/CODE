@@ -256,6 +256,13 @@ def click_download_csv(driver, wait, keyword=None, step_label="", timeout=30):
     )
     wait.until(EC.presence_of_element_located(
         (By.CSS_SELECTOR, "div.uitk-menu-container[aria-hidden='false']")))
+    print(f"  [UI] Menu opened — waiting 1s for data to finish rendering...")
+    log_step(
+        f"UI - Wait Data Render{' - ' + step_label if step_label else ''}",
+        "⏳ Wait",
+        "Fixed 1s wait after 3-dot menu opened"
+    )
+    time.sleep(1)
     print(f"  [UI] Locating 'Download CSV' button...")
     dl_btn = wait.until(EC.element_to_be_clickable((By.XPATH,
         "//div[contains(@class,'uitk-menu-open')][@aria-hidden='false']"
@@ -1023,6 +1030,21 @@ TZ_VNT = ZoneInfo("Asia/Ho_Chi_Minh")
 TZ_PST = ZoneInfo("America/Los_Angeles")
 KEEP_DAYS = 10
 
+STR_COLS = ["PST_Date", "Download_DT", "Download_Interval", "LOB", "PST", "VNT"]
+NUM_COLS = [f"{p}_{s}" for p in ("Req", "Sup", "Mov") for s in ("HCM", "KOL", "PUN", "CAI")]
+
+
+def normalize(df):
+    return df.with_columns(
+        [pl.col(c).cast(pl.String) for c in STR_COLS if c in df.columns] +
+        [pl.col(c).cast(pl.String).str.strip_chars().cast(pl.Float64, strict=False)
+         for c in NUM_COLS if c in df.columns]
+    )
+
+
+def read_record(record_file):
+    return normalize(pl.read_csv(record_file, infer_schema_length=0))
+
 
 def fuzzy_site(val):
     s = str(val or '').lower()
@@ -1031,6 +1053,17 @@ def fuzzy_site(val):
     if 'pun'  in s: return 'PUN'
     if 'cai'  in s: return 'CAI'
     return None
+
+
+def to_num(v):
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    try:
+        return float(str(v).strip().replace(",", ""))
+    except ValueError:
+        return None
 
 
 def read_ucp_sheet(wb, sheet_name, req_start=7, req_end=10, extra_start=None, extra_end=None, data_start=3, data_end=50):
@@ -1058,12 +1091,13 @@ def read_ucp_sheet(wb, sheet_name, req_start=7, req_end=10, extra_start=None, ex
             rv = ws.cell(r, req_map[site]).value if site in req_map else None
             sv = ws.cell(r, sup_map[site]).value if site in sup_map else None
             mv = ws.cell(r, mov_map[site]).value if site in mov_map else None
-            row[f'Req_{site}'] = rv
-            row[f'Sup_{site}'] = sv
-            row[f'Mov_{site}'] = mv
+            row[f'Req_{site}'] = to_num(rv)
+            row[f'Sup_{site}'] = to_num(sv)
+            row[f'Mov_{site}'] = to_num(mv)
             if rv is not None: has_val = True
         if has_val: rows.append(row)
-    return pl.DataFrame(rows) if rows else pl.DataFrame()
+    schema = {f"{p}_{s}": pl.Float64 for p in ("Req", "Sup", "Mov") for s in ("HCM", "KOL", "PUN", "CAI")}
+    return pl.DataFrame(rows, schema=schema) if rows else pl.DataFrame(schema=schema)
 
 
 def gen_intervals(n_rows):
@@ -1099,15 +1133,17 @@ def save_ucp_snapshot(df_ucp, record_file=UCP_RECORD_FILE):
                                pl.lit(dl_interval).alias("Download_Interval")])
                 .select([c for c in col_order if c in df_ucp.columns
                          or c in ["PST_Date","Download_DT","Download_Interval"]]))
+    snapshot = normalize(snapshot)
     if os.path.exists(record_file):
-        existing = (pl.read_csv(record_file)
+        existing = (read_record(record_file)
                     .filter(~((pl.col("PST_Date") == pst_date) &
                               (pl.col("Download_Interval") == dl_interval)))
                     .filter(pl.col("PST_Date") > cutoff_date))
         combined = pl.concat([existing, snapshot], how="diagonal_relaxed")
     else:
         combined = snapshot
-    combined = combined.sort(["PST_Date", "Download_Interval", "LOB", "PST"])
+    combined = combined.select([c for c in col_order if c in combined.columns]) \
+                       .sort(["PST_Date", "Download_Interval", "LOB", "PST"])
     combined.write_csv(record_file)
     today_rows     = combined.filter(pl.col("PST_Date") == pst_date)
     n_intervals_td = today_rows.select("Download_Interval").n_unique()
@@ -1126,7 +1162,7 @@ def query_ucp_record(record_file=UCP_RECORD_FILE, pst_date=None, as_of_interval=
     if not os.path.exists(record_file):
         print("[UCP RECORD] File not found")
         return pl.DataFrame()
-    df = pl.read_csv(record_file)
+    df = read_record(record_file)
     if pst_date is None: pst_date = str(datetime.now(TZ_PST).date())
     df = df.filter(pl.col("PST_Date") == pst_date)
     if lob: df = df.filter(pl.col("LOB") == lob)
@@ -1139,6 +1175,7 @@ def query_ucp_record(record_file=UCP_RECORD_FILE, pst_date=None, as_of_interval=
         print(f"[UCP RECORD] Latest interval: {latest}")
     df = df.filter(pl.col("Download_Interval") == latest)
     return df.select([c for c in ["Download_DT","Download_Interval","LOB","PST","VNT","Req_HCM","Req_KOL","Req_PUN","Req_CAI"] if c in df.columns])
+
 
 wb     = openpyxl.load_workbook(UCP_FILE, data_only=True)
 print(f"Sheets: {wb.sheetnames}")
