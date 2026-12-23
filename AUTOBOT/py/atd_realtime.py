@@ -43,7 +43,7 @@ LOB_MAP = {
     "LG Chat": [
         "Chat_OD_EN_Car_Activity", "Chat_OD_EN_Lodging",
         "Chat - Global English Lodging Nesting", "Chat_Lodging English w Car",
-        "Chat_AC_GLB_EN_Lodging_Proficient", "Chat_AC_GLB_EN_Car_Activity",
+        "Chat_AC_GLB_EN_Lodging_Proficient", "Chat_AC_GLB_EN_Car_Activity", "Chat_AC_GLB_EN_Lodging_Nesting",
         "Chat_AC_GLB_EN_Lodging_Expert",
     ],
     "NL Chat": [
