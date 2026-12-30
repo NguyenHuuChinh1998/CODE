@@ -152,7 +152,7 @@ DST_UCP          = os.path.join(BASE_CAPTURE, "EN- UCP.xlsx")
 LOGIN_VERIFY_CSS = "button.settingsButton"
 LOGIN_TIMEOUT    = 20
 CNX_USER         = "huuchinh.nguyen@concentrix.com"
-CNX_PASS         = "Concentrix@123456"
+CNX_PASS         = "Concentrix@2027"
 
 
 def _ts():
